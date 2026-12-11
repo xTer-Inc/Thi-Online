@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập &amp; Đăng ký — Thi Online</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    .auth-wrap {
+      max-width: 520px;
+      margin: 2rem auto;
+      width: 100%;
+    }
+    .google-btn {
+      width: 100%;
+      background: white;
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    .google-btn:hover {
+      background: var(--bg);
+    }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1rem 0;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .unit-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .unit-pill {
+      padding: 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      background: var(--bg);
+    }
+    .unit-pill.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="brand">
+        <span class="brand-icon">✓</span>
+        <span>Thi Online</span>
+      </a>
+      <div class="nav-actions">
+        <a href="../index.html" class="btn btn-outline btn-sm">← Về trang chủ</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="auth-wrap">
+      <div class="card" id="main-auth-card">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="login">Đăng nhập</button>
+          <button class="tab-btn" data-tab="register">Đăng ký Học sinh / SV</button>
+          <button class="tab-btn" data-tab="forgot">Quên mật khẩu</button>
+        </div>
+
+        <!-- ĐĂNG NHẬP -->
+        <div id="login-panel">
+          <button type="button" id="google-login-btn" class="google-btn">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="18" height="18" />
+            <span>Đăng nhập / Đăng ký nhanh bằng Google</span>
+          </button>
+
+          <div class="divider">hoặc đăng nhập bằng Email</div>
+
+          <form id="login-form">
+            <div class="form-group">
+              <label class="form-label">Email đăng nhập</label>
+              <input type="email" id="login-email" class="form-control" placeholder="example@gmail.com" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mật khẩu</label>
+              <input type="password" id="login-password" class="form-control" placeholder="Nhập mật khẩu" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;" id="login-btn">Đăng nhập</button>
+            <div style="text-align:right; margin-top:0.75rem;">
+              <a href="#" id="go-forgot" style="font-size:0.85rem; color:var(--primary); font-weight:600;">Quên mật khẩu?</a>
+            </div>
+          </form>
+        </div>
+
+        <!-- ĐĂNG KÝ HỌC SINH / SINH VIÊN -->
+        <div id="register-panel" class="hidden">
+          <button type="button" id="google-reg-btn" class="google-btn">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="18" height="18" />
+            <span>Đăng ký nhanh bằng Google (Không cần OTP)</span>
+          </button>
+
+          <div class="divider">hoặc đăng ký truyền thống (Xác thực OTP Email)</div>
+
+          <div class="alert alert-warning" style="font-size:0.82rem;">
+            Chỉ <strong>Học sinh / Sinh viên</strong> tự đăng ký tại đây. Giáo viên liên hệ Admin để được cấp tài khoản.
+          </div>
+
+          <form id="register-form">
+            <label class="form-label">Chọn đối tượng đăng ký:</label>
+            <div class="unit-switch">
+              <div class="unit-pill active" data-unit="hocsinh">🎒 Học sinh (Phổ thông)</div>
+              <div class="unit-pill" data-unit="sinhvien">🎓 Sinh viên (ĐH / CĐ)</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Họ và tên</label>
+              <input type="text" id="reg-name" class="form-control" placeholder="Nguyễn Văn A" required />
+            </div>
+
+            <!-- Trường hợp Học sinh -->
+            <div id="unit-hocsinh-fields" class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Trường</label>
+                <input type="text" id="reg-hs-school" class="form-control" placeholder="VD: THPT Chu Văn An" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Lớp</label>
+                <input type="text" id="reg-hs-class" class="form-control" placeholder="VD: 12A1" />
+              </div>
+            </div>
+
+            <!-- Trường hợp Sinh viên -->
+            <div id="unit-sinhvien-fields" class="hidden">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Trường ĐH / CĐ</label>
+                  <input type="text" id="reg-sv-school" class="form-control" placeholder="VD: ĐH Bách Khoa" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Khoa / Ngành</label>
+                  <input type="text" id="reg-sv-faculty" class="form-control" placeholder="VD: CNTT" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Mã sinh viên</label>
+                  <input type="text" id="reg-sv-code" class="form-control" placeholder="VD: 20241234" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Khóa / Niên khóa</label>
+                  <input type="text" id="reg-sv-cohort" class="form-control" placeholder="VD: K69 (2024-2028)" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <div style="display:flex; gap:0.5rem;">
+                <input type="email" id="reg-email" class="form-control" placeholder="email@gmail.com" required />
+                <button type="button" id="send-otp-btn" class="btn btn-outline btn-sm" style="white-space:nowrap;">Gửi mã OTP</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Mã OTP xác thực (6 số gửi về Email)</label>
+              <input type="text" id="reg-otp" class="form-control" placeholder="Nhập 6 số OTP từ email" maxlength="6" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Mật khẩu (tối thiểu 6 ký tự)</label>
+              <input type="password" id="reg-password" class="form-control" minlength="6" placeholder="••••••" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;" id="reg-btn">Xác nhận OTP &amp; Đăng ký</button>
+          </form>
+        </div>
+
+        <!-- QUÊN MẬT KHẨU -->
+        <div id="forgot-panel" class="hidden">
+          <form id="forgot-form">
+            <div class="alert alert-info" style="font-size:0.85rem;">
+              Nhập địa chỉ Email bạn đã đăng ký. Hệ thống sẽ gửi liên kết đặt lại mật khẩu vào hộp thư của bạn.
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email khôi phục</label>
+              <input type="email" id="forgot-email" class="form-control" placeholder="nhapemail@gmail.com" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;" id="forgot-btn">Gửi email khôi phục mật khẩu</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- HOÀN TẤT HỒ SƠ GOOGLE LẦN ĐẦU (Không cần OTP) -->
+      <div class="card hidden" id="google-profile-card">
+        <div class="card-header">
+          <div class="card-title">📋 Hoàn tất thông tin Trường / Lớp (Google)</div>
+        </div>
+        <div class="alert alert-success" style="font-size:0.84rem;">
+          Đăng nhập Google thành công (không cần xác thực OTP). Vui lòng bổ sung đầy đủ thông tin đơn vị của bạn để tiếp tục.
+        </div>
+        <form id="google-profile-form">
+          <label class="form-label">Bạn là:</label>
+          <div class="unit-switch" id="g-unit-switch">
+            <div class="unit-pill active" data-gunit="hocsinh">🎒 Học sinh</div>
+            <div class="unit-pill" data-gunit="sinhvien">🎓 Sinh viên</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Họ và tên</label>
+            <input type="text" id="g-name" class="form-control" required />
+          </div>
+
+          <div id="g-hocsinh-fields" class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Trường</label>
+              <input type="text" id="g-hs-school" class="form-control" placeholder="VD: THPT ..." />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Lớp</label>
+              <input type="text" id="g-hs-class" class="form-control" placeholder="VD: 12A1" />
+            </div>
+          </div>
+
+          <div id="g-sinhvien-fields" class="hidden">
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Trường ĐH / CĐ</label>
+                <input type="text" id="g-sv-school" class="form-control" placeholder="VD: ĐH Bách Khoa" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Khoa / Ngành</label>
+                <input type="text" id="g-sv-faculty" class="form-control" placeholder="VD: CNTT" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Mã sinh viên</label>
+                <input type="text" id="g-sv-code" class="form-control" placeholder="VD: 20241234" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Khóa / Niên khóa</label>
+                <input type="text" id="g-sv-cohort" class="form-control" placeholder="VD: K69" />
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;">Lưu thông tin &amp; Vào hệ thống</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div><strong>© 2026 Thi Online</strong> — Hệ thống thi trực tuyến &amp; chống gian lận SEB.</div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      auth, db,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
+      sendPasswordResetEmail,
+      onAuthStateChanged,
+      doc, setDoc, getDoc, serverTimestamp
+    } from "../assets/js/firebase-config.js";
+    import { sendRegistrationOtp, verifyRegistrationOtp } from "../assets/js/otp-service.js";
+    import { showToast } from "../assets/js/utils.js";
+
+    const tabs = document.querySelectorAll(".tab-btn");
+    const panels = {
+      login: document.getElementById("login-panel"),
+      register: document.getElementById("register-panel"),
+      forgot: document.getElementById("forgot-panel")
+    };
+
+    function switchTab(tabName) {
+      tabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      Object.keys(panels).forEach((k) => panels[k].classList.toggle("hidden", k !== tabName));
+    }
+
+    tabs.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    document.getElementById("go-forgot").addEventListener("click", (e) => {
+      e.preventDefault();
+      switchTab("forgot");
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "register") switchTab("register");
+    if (params.get("tab") === "forgot") switchTab("forgot");
+    const redirectUrl = params.get("redirect");
+
+    let regUnit = "hocsinh";
+    document.querySelectorAll("#register-form .unit-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        regUnit = pill.dataset.unit;
+        document.querySelectorAll("#register-form .unit-pill").forEach((p) => p.classList.toggle("active", p === pill));
+        document.getElementById("unit-hocsinh-fields").classList.toggle("hidden", regUnit !== "hocsinh");
+        document.getElementById("unit-sinhvien-fields").classList.toggle("hidden", regUnit !== "sinhvien");
+      });
+    });
+
+    let gUnit = "hocsinh";
+    document.querySelectorAll("#g-unit-switch .unit-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        gUnit = pill.dataset.gunit;
+        document.querySelectorAll("#g-unit-switch .unit-pill").forEach((p) => p.classList.toggle("active", p === pill));
+        document.getElementById("g-hocsinh-fields").classList.toggle("hidden", gUnit !== "hocsinh");
+        document.getElementById("g-sinhvien-fields").classList.toggle("hidden", gUnit !== "sinhvien");
+      });
+    });
+
+    let pendingGoogleUser = null;
+
+    async function handlePostAuth(user) {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (!snap.exists()) {
+        // Người dùng Google lần đầu -> yêu cầu nhập trường lớp / đơn vị
+        pendingGoogleUser = user;
+        document.getElementById("main-auth-card").classList.add("hidden");
+        document.getElementById("google-profile-card").classList.remove("hidden");
+        document.getElementById("g-name").value = user.displayName || "";
+        return;
+      }
+
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
+        return;
+      }
+      const role = snap.data().role || "student";
+      if (role === "admin") window.location.href = "../admin/";
+      else if (role === "teacher") window.location.href = "../teacher/";
+      else window.location.href = "../student/";
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) handlePostAuth(user);
+    });
+
+    // Google Sign-In
+    async function doGoogleAuth() {
+      try {
+        const provider = new GoogleAuthProvider();
+        const res = await signInWithPopup(auth, provider);
+        await handlePostAuth(res.user);
+      } catch (err) {
+        showToast("Lỗi đăng nhập Google: " + err.message, "error");
+      }
+    }
+    document.getElementById("google-login-btn").addEventListener("click", doGoogleAuth);
+    document.getElementById("google-reg-btn").addEventListener("click", doGoogleAuth);
+
+    // Lưu hồ sơ Google lần đầu
+    document.getElementById("google-profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!pendingGoogleUser) return;
+
+      const fullName = document.getElementById("g-name").value.trim();
+      let unitData = {};
+      if (gUnit === "hocsinh") {
+        const school = document.getElementById("g-hs-school").value.trim();
+        const className = document.getElementById("g-hs-class").value.trim();
+        if (!school || !className) {
+          showToast("Vui lòng nhập đầy đủ Trường và Lớp!", "warning");
+          return;
+        }
+        unitData = { studentType: "hocsinh", school, className };
+      } else {
+        const school = document.getElementById("g-sv-school").value.trim();
+        const faculty = document.getElementById("g-sv-faculty").value.trim();
+        const studentCode = document.getElementById("g-sv-code").value.trim();
+        const cohort = document.getElementById("g-sv-cohort").value.trim();
+        if (!school || !faculty || !studentCode || !cohort) {
+          showToast("Vui lòng nhập đầy đủ Trường, Khoa/Ngành, Mã SV và Khóa!", "warning");
+          return;
+        }
+        unitData = { studentType: "sinhvien", school, faculty, studentCode, cohort, className: `${faculty} - ${cohort}` };
+      }
+
+      await setDoc(doc(db, "users", pendingGoogleUser.uid), {
+        uid: pendingGoogleUser.uid,
+        fullName,
+        email: pendingGoogleUser.email,
+        role: "student",
+        authProvider: "google",
+        ...unitData,
+        createdAt: serverTimestamp()
+      });
+      showToast("Hoàn tất đăng ký bằng Google!", "success");
+      await handlePostAuth(pendingGoogleUser);
+    });
+
+    // Đăng nhập Email
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("login-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang đăng nhập...";
+      try {
+        const email = document.getElementById("login-email").value.trim();
+        const pass = document.getElementById("login-password").value;
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        showToast("Đăng nhập thành công!", "success");
+        await handlePostAuth(cred.user);
+      } catch (err) {
+        showToast("Sai email hoặc mật khẩu: " + err.message, "error");
+        btn.disabled = false;
+        btn.textContent = "Đăng nhập";
+      }
+    });
+
+    // Gửi mã OTP
+    document.getElementById("send-otp-btn").addEventListener("click", async () => {
+      const email = document.getElementById("reg-email").value.trim();
+      if (!email) {
+        showToast("Vui lòng nhập Email trước khi gửi OTP!", "warning");
+        return;
+      }
+      const btn = document.getElementById("send-otp-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang gửi...";
+      try {
+        await sendRegistrationOtp(email);
+        showToast("Đã gửi mã OTP 6 số tới Email của bạn!", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Gửi mã OTP";
+      }
+    });
+
+    // Đăng ký truyền thống với OTP
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("reg-email").value.trim();
+      const otpInput = document.getElementById("reg-otp").value.trim();
+      const otpCheck = verifyRegistrationOtp(email, otpInput);
+      if (!otpCheck.ok) {
+        showToast(otpCheck.message, "error");
+        return;
+      }
+
+      const fullName = document.getElementById("reg-name").value.trim();
+      let unitData = {};
+      if (regUnit === "hocsinh") {
+        const school = document.getElementById("reg-hs-school").value.trim();
+        const className = document.getElementById("reg-hs-class").value.trim();
+        if (!school || !className) {
+          showToast("Vui lòng nhập đầy đủ Trường và Lớp!", "warning");
+          return;
+        }
+        unitData = { studentType: "hocsinh", school, className };
+      } else {
+        const school = document.getElementById("reg-sv-school").value.trim();
+        const faculty = document.getElementById("reg-sv-faculty").value.trim();
+        const studentCode = document.getElementById("reg-sv-code").value.trim();
+        const cohort = document.getElementById("reg-sv-cohort").value.trim();
+        if (!school || !faculty || !studentCode || !cohort) {
+          showToast("Vui lòng nhập đầy đủ Trường, Khoa/Ngành, Mã SV và Khóa!", "warning");
+          return;
+        }
+        unitData = { studentType: "sinhvien", school, faculty, studentCode, cohort, className: `${faculty} - ${cohort}` };
+      }
+
+      const btn = document.getElementById("reg-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang tạo tài khoản...";
+      try {
+        const password = document.getElementById("reg-password").value;
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          uid: cred.user.uid,
+          fullName,
+          email,
+          role: "student",
+          authProvider: "email",
+          ...unitData,
+          createdAt: serverTimestamp()
+        });
+        showToast("Đăng ký thành công!", "success");
+        await handlePostAuth(cred.user);
+      } catch (err) {
+        showToast("Lỗi đăng ký: " + err.message, "error");
+        btn.disabled = false;
+        btn.textContent = "Xác nhận OTP & Đăng ký";
+      }
+    });
+
+    // Quên mật khẩu
+    document.getElementById("forgot-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("forgot-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang gửi...";
+      try {
+        const email = document.getElementById("forgot-email").value.trim();
+        await sendPasswordResetEmail(auth, email);
+        showToast("Đã gửi email khôi phục mật khẩu! Vui lòng kiểm tra hộp thư.", "success");
+        e.target.reset();
+      } catch (err) {
+        showToast("Không thể gửi email: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Gửi email khôi phục mật khẩu";
+      }
+    });
+  </script>
+</body>
+</html>

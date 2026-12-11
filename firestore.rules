@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && getUserRole() == 'admin';
+    }
+
+    function isTeacher() {
+      return isSignedIn() && (getUserRole() == 'teacher' || getUserRole() == 'admin');
+    }
+
+    // Collection users:
+    // - Người dùng đã đăng nhập có thể đọc danh sách cơ bản (để hiển thị kênh chat GV-HSSV)
+    // - Học sinh tự tạo hồ sơ (student), Admin tạo tài khoản giáo viên (teacher)
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (
+        (request.auth.uid == userId && request.resource.data.role == 'student') ||
+        isAdmin()
+      );
+      allow update: if isSignedIn() && (
+        (request.auth.uid == userId && request.resource.data.role == resource.data.role) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Collection courses:
+    match /courses/{courseId} {
+      allow read: if isSignedIn();
+      allow create: if isTeacher();
+      allow update, delete: if isAdmin() || (isTeacher() && resource.data.createdBy == request.auth.uid);
+    }
+
+    // Collection announcements:
+    match /announcements/{annId} {
+      allow read: if isSignedIn();
+      allow create: if isTeacher();
+      allow update, delete: if isAdmin() || (isTeacher() && resource.data.createdBy == request.auth.uid);
+    }
+
+    // Collection exams:
+    match /exams/{examId} {
+      allow read: if isSignedIn();
+      allow create: if isTeacher();
+      allow update, delete: if isAdmin() || (isTeacher() && resource.data.createdBy == request.auth.uid);
+    }
+
+    // Collection submissions:
+    match /submissions/{subId} {
+      allow create: if isSignedIn() && request.resource.data.studentUid == request.auth.uid;
+      allow read: if isSignedIn() && (resource.data.studentUid == request.auth.uid || isTeacher());
+      allow update, delete: if isAdmin();
+    }
+
+    // Collection chats (Kênh trao đổi GV - HSSV):
+    match /chats/{roomId}/messages/{msgId} {
+      allow read, create: if isSignedIn() && roomId.matches('.*' + request.auth.uid + '.*');
+    }
+  }
+}

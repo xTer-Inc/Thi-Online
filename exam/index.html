@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống hỗ trợ kiểm tra đánh giá — Thi Online</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <style>
+    .exam-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: #2f353a;
+      color: white;
+      padding: 0.7rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      box-shadow: var(--shadow);
+    }
+    .timer-pill {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .exam-layout {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .opt-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.6rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 0.5rem;
+      cursor: pointer;
+    }
+    .opt-label:hover { background: var(--primary-light); border-color: #93c5fd; }
+    .opt-label.selected { background: var(--primary-light); border-color: var(--primary); font-weight: 600; }
+    .q-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.45rem;
+    }
+    .q-nav-btn {
+      padding: 0.45rem 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .q-nav-btn.answered { background: var(--primary); color: white; border-color: var(--primary); }
+    @media (max-width: 900px) {
+      .exam-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- HEADER CHUẨN SEB (Giống ảnh mẫu: thanh tối trên cùng) -->
+  <div id="seb-topbar" class="seb-topbar hidden">
+    <div class="seb-topbar-left">
+      <span class="seb-brand">THI ONLINE — SEB</span>
+      <span style="color:#adb5bd;">Phòng thi cách ly</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:1rem;">
+      <span id="seb-user-status" style="color:#ced4da; font-size:0.86rem;">You are not logged in.</span>
+      <button type="button" id="seb-power-top" class="seb-power-btn" title="Thoát Safe Exam Browser">⏻ Thoát SEB</button>
+    </div>
+  </div>
+
+  <!-- TOPBAR KHI ĐANG LÀM BÀI -->
+  <div id="exam-topbar" class="exam-topbar hidden">
+    <div>
+      <strong id="top-exam-title">Đang tải...</strong>
+      <span id="seb-badge" class="badge badge-success hidden" style="margin-left:0.5rem;">🛡️ Safe Exam Browser</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:0.85rem;">
+      <div class="timer-pill" id="timer-display">00:00</div>
+      <button type="button" id="submit-exam-btn" class="btn btn-success btn-sm">Nộp bài</button>
+    </div>
+  </div>
+
+  <main class="container" style="padding-bottom:4.5rem;">
+    <!-- BANNER & NAVIGATION GIỐNG ẢNH MẪU KHI Ở TRONG SEB -->
+    <div id="seb-shell-header" class="hidden">
+      <div class="seb-banner-card">
+        <h1>HỆ THỐNG HỖ TRỢ KIỂM TRA ĐÁNH GIÁ</h1>
+        <div style="font-size:0.86rem; color:var(--primary); margin-top:0.25rem;">Home / Phòng thi</div>
+      </div>
+    </div>
+
+    <!-- MÀN HÌNH ĐĂNG NHẬP TRỰC TIẾP TRONG SEB (Không cần nhập lại Key!) -->
+    <div id="seb-inline-login" class="hidden">
+      <div class="seb-layout">
+        <aside class="seb-nav-box">
+          <div style="font-weight:700; margin-bottom:0.65rem;">Navigation</div>
+          <div style="display:grid; gap:0.35rem; font-size:0.88rem; color:var(--text-muted);">
+            <div>⌄ <strong>Home</strong></div>
+            <div style="padding-left:1rem;">› Phòng thi (Key: <strong id="seb-nav-key"></strong>)</div>
+          </div>
+        </aside>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Đăng nhập để vào làm bài thi</div></div>
+          <div class="alert alert-info" style="font-size:0.86rem;">
+            Bạn đang ở trong môi trường <strong>Safe Exam Browser</strong>. Chỉ cần nhập Email và Mật khẩu tài khoản của bạn để vào thi ngay (không cần nhập lại mã Key).
+          </div>
+          <form id="seb-login-form" style="max-width:420px;">
+            <div class="form-group">
+              <label class="form-label">Email tài khoản</label>
+              <input type="email" id="seb-login-email" class="form-control" placeholder="email@gmail.com" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mật khẩu</label>
+              <input type="password" id="seb-login-password" class="form-control" placeholder="Nhập mật khẩu" required />
+            </div>
+            <button type="submit" class="btn btn-primary" id="seb-login-btn">Đăng nhập &amp; Vào thi</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÀN HÌNH TRƯỚC KHI THI -->
+    <div id="pre-exam-screen" style="max-width:640px; margin:1.5rem auto;">
+      <div class="card" id="loading-box" style="text-align:center;">Đang tải thông tin bài thi...</div>
+
+      <div class="card hidden" id="key-prompt-box">
+        <div class="card-header"><div class="card-title">Nhập mã Key để vào phòng thi</div></div>
+        <form id="manual-key-form" style="display:flex; gap:0.6rem;">
+          <input type="text" id="manual-key-input" class="form-control" placeholder="VD: AB12CD34" style="text-transform:uppercase; font-weight:700;" required />
+          <button type="submit" class="btn btn-primary">Tìm bài thi</button>
+        </form>
+      </div>
+
+      <div class="card hidden" id="ready-box">
+        <div class="card-header">
+          <div class="card-title" id="ready-title">Tên bài thi</div>
+          <span class="badge badge-primary" id="ready-key">KEY</span>
+        </div>
+        <div style="display:grid; gap:0.45rem; margin-bottom:1.15rem; font-size:0.94rem;">
+          <div><strong>Khóa học:</strong> <span id="ready-course"></span></div>
+          <div><strong>Thời gian làm bài:</strong> <span id="ready-duration"></span> phút</div>
+          <div><strong>Số câu hỏi:</strong> <span id="ready-count"></span> câu trắc nghiệm</div>
+          <div><strong>Thí sinh:</strong> <span id="ready-student"></span></div>
+        </div>
+
+        <div id="seb-gate-box" class="hidden" style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:1.1rem; margin-bottom:1.1rem;">
+          <div style="font-weight:700; color:var(--danger); margin-bottom:0.45rem;">
+            ⛔ Bài thi yêu cầu mở bằng Safe Exam Browser (SEB)
+          </div>
+          <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:0.85rem;">
+            Vui lòng tải ứng dụng SEB, tải file cấu hình <code>.seb</code> của bài thi này rồi khởi chạy SEB để làm bài trong môi trường cách ly hoàn toàn:
+          </p>
+          <div style="display:flex; gap:0.55rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+            <a href="https://safeexambrowser.org/download_en.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">⬇️ 1. Download SEB</a>
+            <button type="button" id="btn-download-config" class="btn btn-primary btn-sm">📄 2. Download Config (.seb)</button>
+            <button type="button" id="btn-launch-seb" class="btn btn-success btn-sm">🚀 3. Launch SEB</button>
+          </div>
+          <div style="font-size:0.81rem; color:var(--text-muted);">
+            💡 Nháy đúp vào file <code>ThiOnline-<span id="seb-key-hint"></span>.seb</code> vừa tải để app SEB tự động mở bài thi này.
+          </div>
+        </div>
+
+        <div id="seb-verified-box" class="alert alert-success hidden" style="font-size:0.88rem;">
+          ✅ <strong>Đã xác thực môi trường Safe Exam Browser!</strong> Bạn có thể bắt đầu làm bài ngay.
+        </div>
+
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <button type="button" id="start-exam-btn" class="btn btn-primary btn-lg" style="flex:1;">Bắt đầu làm bài</button>
+          <a href="../student/" id="back-student-btn" class="btn btn-outline btn-lg">Quay lại</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÀN HÌNH LÀM BÀI -->
+    <div id="exam-active-screen" class="hidden">
+      <div class="exam-layout">
+        <div id="questions-container"></div>
+        <div class="card" style="position:sticky; top:70px;">
+          <div class="card-header" style="margin-bottom:0.8rem;">
+            <div class="card-title" style="font-size:1rem;">Danh sách câu hỏi</div>
+          </div>
+          <div class="q-nav-grid" id="q-nav-grid"></div>
+          <button type="button" id="submit-exam-btn-side" class="btn btn-success" style="width:100%; margin-top:1.15rem;">Nộp bài ngay</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÀN HÌNH KẾT QUẢ SAU KHI NỘP -->
+    <div id="result-screen" class="hidden" style="max-width:740px; margin:1.5rem auto;">
+      <div class="card" style="text-align:center; margin-bottom:1.25rem;">
+        <span class="badge badge-success" style="margin-bottom:0.65rem;">Đã hoàn thành bài thi</span>
+        <h2 id="res-score" style="font-size:2.5rem; font-weight:800; color:var(--primary); margin-bottom:0.25rem;">0/10</h2>
+        <p id="res-detail" style="font-size:1.05rem; font-weight:600; color:var(--secondary); margin-bottom:1rem;"></p>
+        <div id="res-answer-notice" class="alert alert-info hidden" style="font-size:0.88rem; text-align:left;">
+          Giáo viên chưa bật chế độ xem đáp án chi tiết cho bài thi này.
+        </div>
+        <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
+          <button type="button" id="res-power-exit" class="seb-power-btn hidden">⏻ Thoát SEB</button>
+          <a href="../student/" id="res-back-student" class="btn btn-primary">Về trang Học sinh</a>
+        </div>
+      </div>
+      <div id="review-container"></div>
+    </div>
+  </main>
+
+  <!-- THANH TASKBAR DƯỚI CÙNG KHI Ở TRONG SEB (Có nút nguồn ⏻ để out SEB) -->
+  <div id="seb-taskbar" class="seb-taskbar hidden">
+    <div>🛡️ <strong>Safe Exam Browser</strong> — Môi trường thi cách ly</div>
+    <button type="button" id="seb-power-bottom" class="seb-power-btn">⏻ Thoát SEB</button>
+  </div>
+
+  <footer class="footer" id="exam-footer">
+    <div class="footer-inner">
+      <div><strong>© 2026 Thi Online</strong> — Phòng thi trực tuyến.</div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      auth, db, onAuthStateChanged, signInWithEmailAndPassword,
+      doc, getDoc, getDocs, addDoc, collection, query, where, serverTimestamp
+    } from "../assets/js/firebase-config.js";
+    import { downloadSebConfig } from "../assets/js/exam-creator.js";
+    import { showToast, escapeHtml, getExamLink } from "../assets/js/utils.js";
+
+    const isSEB = /SEB|SafeExamBrowser/i.test(navigator.userAgent);
+    const params = new URLSearchParams(window.location.search);
+    const examKey = (params.get("key") || "").trim().toUpperCase();
+
+    let currentUser = null;
+    let studentProfile = null;
+    let examData = null;
+    let userAnswers = {};
+    let timerInterval = null;
+    let remainingSeconds = 0;
+    let startedAtIso = null;
+    let isSubmitting = false;
+
+    function quitSebApp() {
+      if (confirm("Bạn muốn thoát khỏi Safe Exam Browser ngay bây giờ?")) {
+        window.location.href = new URL("../student/?seb_done=1", window.location.href).toString();
+      }
+    }
+
+    if (isSEB) {
+      document.body.classList.add("seb-mode");
+      document.getElementById("seb-topbar").classList.remove("hidden");
+      document.getElementById("seb-shell-header").classList.remove("hidden");
+      document.getElementById("seb-taskbar").classList.remove("hidden");
+      document.getElementById("exam-footer").classList.add("hidden");
+      document.getElementById("seb-power-top").addEventListener("click", quitSebApp);
+      document.getElementById("seb-power-bottom").addEventListener("click", quitSebApp);
+    }
+
+    const loadingBox = document.getElementById("loading-box");
+    const keyPromptBox = document.getElementById("key-prompt-box");
+    const readyBox = document.getElementById("ready-box");
+
+    document.getElementById("manual-key-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const k = document.getElementById("manual-key-input").value.trim().toUpperCase();
+      if (k) window.location.href = `./?key=${encodeURIComponent(k)}`;
+    });
+
+    document.getElementById("seb-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("seb-login-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang đăng nhập...";
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("seb-login-email").value.trim(),
+          document.getElementById("seb-login-password").value
+        );
+        showToast("Đăng nhập thành công!", "success");
+      } catch (err) {
+        showToast("Sai email hoặc mật khẩu: " + err.message, "error");
+        btn.disabled = false;
+        btn.textContent = "Đăng nhập & Vào thi";
+      }
+    });
+
+    async function loadExam() {
+      if (!examKey) {
+        loadingBox.classList.add("hidden");
+        keyPromptBox.classList.remove("hidden");
+        return;
+      }
+      const q = query(collection(db, "exams"), where("examKey", "==", examKey));
+      const snap = await getDocs(q);
+      loadingBox.classList.add("hidden");
+
+      if (snap.empty) {
+        keyPromptBox.classList.remove("hidden");
+        showToast(`Không tìm thấy bài thi với mã Key "${examKey}"!`, "error");
+        return;
+      }
+
+      const d = snap.docs[0];
+      examData = { id: d.id, ...d.data() };
+
+      document.getElementById("ready-title").textContent = examData.title;
+      document.getElementById("ready-key").textContent = examData.examKey;
+      document.getElementById("ready-course").textContent = examData.courseName || "—";
+      document.getElementById("ready-duration").textContent = examData.durationMinutes || 45;
+      document.getElementById("ready-count").textContent = (examData.questions || []).length;
+      document.getElementById("ready-student").textContent = studentProfile.fullName || currentUser.email;
+
+      if (examData.sebEnabled) {
+        document.getElementById("seb-key-hint").textContent = examData.examKey;
+        if (!isSEB) {
+          document.getElementById("seb-gate-box").classList.remove("hidden");
+          document.getElementById("start-exam-btn").classList.add("hidden");
+
+          document.getElementById("btn-download-config").addEventListener("click", () => {
+            downloadSebConfig(examData.title, examData.examKey);
+          });
+          document.getElementById("btn-launch-seb").addEventListener("click", () => {
+            const examUrl = getExamLink(examData.examKey);
+            window.location.href = examUrl.replace(/^https?:\/\//i, "sebs://");
+            showToast("Đang thử mở SEB... Nếu không tự mở, hãy bấm Download Config (.seb) và nháy đúp vào file vừa tải.", "info");
+          });
+        } else {
+          document.getElementById("seb-verified-box").classList.remove("hidden");
+          document.getElementById("back-student-btn").classList.add("hidden");
+        }
+      }
+      readyBox.classList.remove("hidden");
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById("questions-container");
+      const navGrid = document.getElementById("q-nav-grid");
+      const letters = ["A", "B", "C", "D"];
+
+      container.innerHTML = examData.questions.map((q, idx) => `
+        <div class="q-card" id="q-card-${idx}">
+          <div style="font-weight:700; margin-bottom:0.6rem; color:var(--secondary);">
+            Câu ${idx + 1}: <span style="font-weight:500;">${escapeHtml(q.question)}</span>
+          </div>
+          <div>
+            ${q.options.map((opt, oIdx) => {
+              const l = letters[oIdx];
+              return `
+                <label class="opt-label" data-q="${idx}" data-opt="${l}">
+                  <input type="radio" name="q_${idx}" value="${l}" />
+                  <span><strong>${l}.</strong> ${escapeHtml(opt)}</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      navGrid.innerHTML = examData.questions.map((_, idx) => `
+        <button type="button" class="q-nav-btn" data-target="${idx}">${idx + 1}</button>
+      `).join("");
+
+      navGrid.querySelectorAll(".q-nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById(`q-card-${btn.dataset.target}`).scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+
+      container.querySelectorAll(".opt-label").forEach((lbl) => {
+        lbl.addEventListener("click", () => {
+          const qIdx = lbl.dataset.q;
+          const opt = lbl.dataset.opt;
+          userAnswers[qIdx] = opt;
+          document.querySelectorAll(`.opt-label[data-q="${qIdx}"]`).forEach((x) => x.classList.remove("selected"));
+          lbl.classList.add("selected");
+          lbl.querySelector("input").checked = true;
+          document.querySelector(`.q-nav-btn[data-target="${qIdx}"]`).classList.add("answered");
+        });
+      });
+    }
+
+    function startTimer() {
+      remainingSeconds = (examData.durationMinutes || 45) * 60;
+      const display = document.getElementById("timer-display");
+      const tick = () => {
+        const m = Math.floor(remainingSeconds / 60);
+        const s = remainingSeconds % 60;
+        display.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          submitExam(true);
+          return;
+        }
+        remainingSeconds--;
+      };
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    document.getElementById("start-exam-btn").addEventListener("click", () => {
+      startedAtIso = new Date().toISOString();
+      document.getElementById("pre-exam-screen").classList.add("hidden");
+      document.getElementById("seb-shell-header").classList.add("hidden");
+      document.getElementById("seb-topbar").classList.add("hidden");
+      document.getElementById("exam-footer").classList.add("hidden");
+      document.getElementById("exam-topbar").classList.remove("hidden");
+      document.getElementById("exam-active-screen").classList.remove("hidden");
+      document.getElementById("top-exam-title").textContent = examData.title;
+
+      if (isSEB || examData.sebEnabled) {
+        document.getElementById("seb-badge").classList.remove("hidden");
+      }
+
+      renderQuestions();
+      startTimer();
+    });
+
+    async function submitExam(auto = false) {
+      if (isSubmitting) return;
+      if (!auto && !confirm("Bạn có chắc chắn muốn nộp bài ngay bây giờ?")) return;
+
+      isSubmitting = true;
+      clearInterval(timerInterval);
+
+      const endedAtIso = new Date().toISOString();
+      const durationUsedSeconds = startedAtIso
+        ? Math.max(1, Math.round((new Date(endedAtIso) - new Date(startedAtIso)) / 1000))
+        : 0;
+
+      const total = examData.questions.length;
+      let correctCount = 0;
+      examData.questions.forEach((q, idx) => {
+        if (userAnswers[idx] === q.correct) correctCount++;
+      });
+      const score = total > 0 ? Number(((correctCount / total) * 10).toFixed(2)) : 0;
+
+      const unitStr = studentProfile.school
+        ? `${studentProfile.school} - ${studentProfile.className || ""}`
+        : (studentProfile.className || "—");
+
+      try {
+        await addDoc(collection(db, "submissions"), {
+          examId: examData.id,
+          examKey: examData.examKey,
+          examTitle: examData.title,
+          courseId: examData.courseId || "",
+          studentUid: currentUser.uid,
+          studentName: studentProfile.fullName || currentUser.email,
+          studentEmail: currentUser.email,
+          studentUnit: unitStr,
+          score,
+          correctCount,
+          totalQuestions: total,
+          answers: userAnswers,
+          startedAt: startedAtIso,
+          endedAt: endedAtIso,
+          durationUsedSeconds,
+          submittedAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.error(err);
+        showToast("Lỗi lưu điểm: " + err.message, "error");
+      }
+
+      document.getElementById("exam-topbar").classList.add("hidden");
+      document.getElementById("exam-active-screen").classList.add("hidden");
+      if (isSEB) {
+        document.getElementById("seb-topbar").classList.remove("hidden");
+        document.getElementById("seb-shell-header").classList.remove("hidden");
+        document.getElementById("res-power-exit").classList.remove("hidden");
+        document.getElementById("res-back-student").classList.add("hidden");
+        document.getElementById("res-power-exit").addEventListener("click", quitSebApp);
+      } else {
+        document.getElementById("exam-footer").classList.remove("hidden");
+      }
+
+      document.getElementById("result-screen").classList.remove("hidden");
+      document.getElementById("res-score").textContent = `${score}/10`;
+      document.getElementById("res-detail").textContent = `Số câu đúng: ${correctCount}/${total}`;
+
+      // Chỉ hiện đáp án chi tiết nếu GV/Admin đã bật showAnswers
+      if (examData.showAnswers === true) {
+        const letters = ["A", "B", "C", "D"];
+        document.getElementById("review-container").innerHTML = examData.questions.map((q, idx) => {
+          const chosen = userAnswers[idx] || "Chưa chọn";
+          const isOk = chosen === q.correct;
+          return `
+            <div class="q-card" style="border-left:4px solid ${isOk ? "var(--success)" : "var(--danger)"};">
+              <div style="font-weight:700; margin-bottom:0.4rem;">Câu ${idx + 1}: ${escapeHtml(q.question)}</div>
+              <div style="font-size:0.88rem; margin-bottom:0.4rem;">
+                Bạn chọn: <strong>${chosen}</strong> | Đáp án đúng: <strong style="color:var(--success);">${q.correct}</strong>
+              </div>
+              <div style="font-size:0.85rem; color:var(--text-muted);">
+                ${q.options.map((o, i) => `${letters[i]}. ${escapeHtml(o)}`).join(" &nbsp;|&nbsp; ")}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        document.getElementById("res-answer-notice").classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("submit-exam-btn").addEventListener("click", () => submitExam(false));
+    document.getElementById("submit-exam-btn-side").addEventListener("click", () => submitExam(false));
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        if (isSEB) {
+          // Trong SEB: hiện form đăng nhập trực tiếp, không cần nhập lại Key
+          loadingBox.classList.add("hidden");
+          document.getElementById("pre-exam-screen").classList.add("hidden");
+          document.getElementById("seb-inline-login").classList.remove("hidden");
+          document.getElementById("seb-nav-key").textContent = examKey || "—";
+          return;
+        }
+        window.location.href = "../login/?redirect=" + encodeURIComponent(window.location.href);
+        return;
+      }
+
+      currentUser = user;
+      const snap = await getDoc(doc(db, "users", user.uid));
+      studentProfile = snap.exists() ? snap.data() : { fullName: user.email };
+
+      if (isSEB) {
+        document.getElementById("seb-inline-login").classList.add("hidden");
+        document.getElementById("pre-exam-screen").classList.remove("hidden");
+        document.getElementById("seb-user-status").textContent = `Đã đăng nhập: ${studentProfile.fullName || user.email}`;
+      }
+      loadExam();
+    });
+  </script>
+</body>
+</html>

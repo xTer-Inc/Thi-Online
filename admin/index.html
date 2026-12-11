@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị Admin — Thi Online</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="../index.html" class="brand">
+        <span class="brand-icon">✓</span>
+        <span>Thi Online <span class="badge badge-warning">Admin</span></span>
+      </a>
+      <div class="nav-actions">
+        <span id="admin-info-header" style="font-size:0.88rem; font-weight:600; color:var(--text-muted);"></span>
+        <button id="logout-btn" class="btn btn-outline btn-sm">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell" id="admin-main" style="display:none;">
+    <!-- THANH MENU BÊN TRÁI -->
+    <aside class="sidebar-menu">
+      <div class="sidebar-title">Menu Quản trị</div>
+      <button class="sidebar-item active" data-tab="courses">📚 Khóa học &amp; Môn học</button>
+      <button class="sidebar-item" data-tab="create-exam">📝 Tạo bài thi (.docx)</button>
+      <button class="sidebar-item" data-tab="exams-list">🗂️ Đề thi &amp; Lịch tạo đề</button>
+      <button class="sidebar-item" data-tab="results">📊 Kiểm tra bài làm</button>
+      <button class="sidebar-item" data-tab="announcements">📢 Thông báo Khóa học</button>
+      <button class="sidebar-item" data-tab="teachers">👩‍🏫 Cấp tài khoản GV</button>
+    </aside>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main style="min-width:0;">
+      <div class="grid-4" style="margin-bottom:1.25rem;">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-courses">0</div>
+          <div class="stat-label">Khóa học</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-exams">0</div>
+          <div class="stat-label">Tổng số bài thi</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-teachers">0</div>
+          <div class="stat-label">Giáo viên ủy quyền</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-submissions">0</div>
+          <div class="stat-label">Lượt nộp bài</div>
+        </div>
+      </div>
+
+      <!-- TAB 1: KHÓA HỌC -->
+      <section id="tab-courses">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Thêm Khóa học / Môn học mới</div></div>
+            <form id="create-course-form">
+              <div class="form-group">
+                <label class="form-label">Tên khóa học / Môn học</label>
+                <input type="text" id="c-name" class="form-control" placeholder="VD: Giải tích 1 - Nhóm 01" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Năm học / Khóa (VD: 2026 - K69)</label>
+                <input type="text" id="c-year" class="form-control" placeholder="VD: 2025-2026" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mô tả ngắn</label>
+                <input type="text" id="c-desc" class="form-control" placeholder="VD: Học kỳ 1 dành cho sinh viên..." />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Tạo Khóa học</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Danh sách Khóa học hiện tại</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Khóa học</th><th>Năm học</th><th>Thao tác</th></tr></thead>
+                <tbody id="courses-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TẠO BÀI THI -->
+      <section id="tab-create-exam" class="hidden">
+        <div id="admin-exam-creator"></div>
+      </section>
+
+      <!-- TAB 3: ĐỀ THI & LỊCH -->
+      <section id="tab-exams-list" class="hidden">
+        <div id="admin-calendar-box" style="margin-bottom:1.25rem;"></div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Tất cả bài thi trên hệ thống</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bài thi &amp; Khóa học</th>
+                  <th>Key</th>
+                  <th>Người tạo</th>
+                  <th>SEB</th>
+                  <th>Xem đáp án</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="exams-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: KIỂM TRA BÀI LÀM & CHI TIẾT -->
+      <section id="tab-results" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Kiểm tra danh sách thí sinh làm bài</div>
+            <select id="filter-exam-select" class="form-control" style="max-width:340px;">
+              <option value="">-- Tất cả bài kiểm tra --</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thí sinh</th>
+                  <th>Bài kiểm tra</th>
+                  <th>Điểm &amp; Đúng</th>
+                  <th>Thời gian nộp</th>
+                  <th>Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody id="results-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: THÔNG BÁO KHÓA HỌC -->
+      <section id="tab-announcements" class="hidden">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Gửi thông báo theo Khóa học</div></div>
+            <form id="announce-form">
+              <div class="form-group">
+                <label class="form-label">Chọn Khóa học nhận thông báo</label>
+                <select id="ann-course" class="form-control" required></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tiêu đề thông báo</label>
+                <input type="text" id="ann-title" class="form-control" placeholder="VD: Lịch thi giữa kỳ bằng SEB" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nội dung thông báo</label>
+                <textarea id="ann-content" class="form-control" rows="4" placeholder="Nhập nội dung gửi tới học sinh/sinh viên..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Đăng thông báo</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Thông báo đã đăng</div></div>
+            <div id="announcements-list" style="display:grid; gap:0.75rem; max-height:420px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: CẤP TÀI KHOẢN GIÁO VIÊN -->
+      <section id="tab-teachers" class="hidden">
+        <div class="grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Tạo &amp; Cấp tài khoản Giáo viên</div></div>
+            <div class="alert alert-info" style="font-size:0.84rem;">
+              Giáo viên không thể tự đăng ký. Admin nhập thông tin dưới đây để tạo tài khoản; giáo viên dùng <strong>Email</strong> đăng nhập và tự đổi mật khẩu sau.
+            </div>
+            <form id="create-teacher-form">
+              <div class="form-group">
+                <label class="form-label">Họ và tên giáo viên</label>
+                <input type="text" id="t-name" class="form-control" placeholder="VD: Trần Thị Bình" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Ngày tháng năm sinh</label>
+                <input type="date" id="t-dob" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email (Tên đăng nhập)</label>
+                <input type="email" id="t-email" class="form-control" placeholder="giaovien@truong.edu.vn" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mật khẩu đặt trước (tối thiểu 6 ký tự)</label>
+                <input type="text" id="t-pass" class="form-control" minlength="6" placeholder="VD: GiaoVien@2026" required />
+              </div>
+              <button type="submit" id="t-submit-btn" class="btn btn-primary" style="width:100%;">Tạo tài khoản Giáo viên</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Danh sách Giáo viên đã cấp</div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Họ tên</th><th>Ngày sinh</th><th>Email</th></tr></thead>
+                <tbody id="teachers-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL CHI TIẾT BÀI LÀM -->
+  <div id="detail-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <div class="card-title">Chi tiết lượt làm bài</div>
+        <button type="button" id="close-detail-modal" class="btn btn-outline btn-sm">✕ Đóng</button>
+      </div>
+      <div id="detail-modal-body" style="display:grid; gap:0.6rem; font-size:0.93rem;"></div>
+    </div>
+  </div>
+
+  <div id="access-denied" class="container hidden">
+    <div class="card" style="max-width:520px; margin:3rem auto; text-align:center;">
+      <h2 style="margin-bottom:0.5rem;">⛔ Không có quyền truy cập</h2>
+      <p style="color:var(--text-muted); margin-bottom:1.25rem;">Trang này chỉ dành riêng cho tài khoản <strong>Admin</strong>.</p>
+      <a href="../login/" class="btn btn-primary">Đăng nhập tài khoản Admin</a>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div><strong>© 2026 Thi Online</strong> — Trang quản trị hệ thống.</div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import {
+      auth, db, onAuthStateChanged, signOut,
+      doc, getDoc, getDocs, addDoc, deleteDoc, updateDoc, collection, query, orderBy, serverTimestamp,
+      createTeacherAccountByAdmin
+    } from "../assets/js/firebase-config.js";
+    import { initExamCreator, downloadSebConfig } from "../assets/js/exam-creator.js";
+    import { renderExamCalendar } from "../assets/js/calendar-widget.js";
+    import { initChatWidget } from "../assets/js/chat-widget.js";
+    import { showToast, copyText, getExamLink, formatFullDateTime, formatDuration, escapeHtml } from "../assets/js/utils.js";
+
+    const menuItems = document.querySelectorAll(".sidebar-item[data-tab]");
+    const sections = {
+      "courses": document.getElementById("tab-courses"),
+      "create-exam": document.getElementById("tab-create-exam"),
+      "exams-list": document.getElementById("tab-exams-list"),
+      "results": document.getElementById("tab-results"),
+      "announcements": document.getElementById("tab-announcements"),
+      "teachers": document.getElementById("tab-teachers")
+    };
+
+    menuItems.forEach((btn) => btn.addEventListener("click", () => {
+      menuItems.forEach((x) => x.classList.toggle("active", x === btn));
+      Object.keys(sections).forEach((k) => sections[k].classList.toggle("hidden", k !== btn.dataset.tab));
+    }));
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "../login/";
+    });
+
+    document.getElementById("close-detail-modal").addEventListener("click", () => {
+      document.getElementById("detail-modal").classList.add("hidden");
+    });
+
+    let currentAdmin = null;
+    let adminProfile = null;
+    let allSubmissions = [];
+
+    function renderSubmissionsTable(examFilterId = "") {
+      const filtered = examFilterId
+        ? allSubmissions.filter((s) => s.examId === examFilterId)
+        : allSubmissions;
+
+      const tbody = document.getElementById("results-tbody");
+      tbody.innerHTML = filtered.map((s) => `
+        <tr>
+          <td><strong>${escapeHtml(s.studentName)}</strong><div style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(s.studentEmail)}</div></td>
+          <td>${escapeHtml(s.examTitle)} <span class="badge badge-primary">${escapeHtml(s.examKey)}</span></td>
+          <td><strong>${s.score}/10</strong> (${s.correctCount}/${s.totalQuestions})</td>
+          <td>${formatFullDateTime(s.submittedAt)}</td>
+          <td><button type="button" class="btn btn-outline btn-sm view-detail-btn" data-id="${s.id}">Chi tiết</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Chưa có bài làm nào.</td></tr>`;
+
+      tbody.querySelectorAll(".view-detail-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = allSubmissions.find((x) => x.id === btn.dataset.id);
+          if (!item) return;
+          document.getElementById("detail-modal-body").innerHTML = `
+            <div><strong>Thí sinh:</strong> ${escapeHtml(item.studentName)} (${escapeHtml(item.studentEmail)})</div>
+            <div><strong>Đơn vị / Trường lớp:</strong> ${escapeHtml(item.studentUnit || "—")}</div>
+            <div><strong>Bài kiểm tra:</strong> ${escapeHtml(item.examTitle)} (${escapeHtml(item.examKey)})</div>
+            <div><strong>Kết quả:</strong> <strong style="color:var(--primary);">${item.score}/10</strong> (Đúng ${item.correctCount}/${item.totalQuestions} câu)</div>
+            <hr style="border:none; border-top:1px solid var(--border); margin:0.3rem 0;" />
+            <div><strong>⏱️ Thời gian bắt đầu làm:</strong> ${formatFullDateTime(item.startedAt)}</div>
+            <div><strong>🏁 Giờ kết thúc (Nộp bài):</strong> ${formatFullDateTime(item.endedAt || item.submittedAt)}</div>
+            <div><strong>⏳ Thời gian làm bài:</strong> <strong style="color:var(--success);">${formatDuration(item.durationUsedSeconds)}</strong></div>
+          `;
+          document.getElementById("detail-modal").classList.remove("hidden");
+        });
+      });
+    }
+
+    document.getElementById("filter-exam-select").addEventListener("change", (e) => {
+      renderSubmissionsTable(e.target.value);
+    });
+
+    async function loadDashboardData() {
+      const [coursesSnap, examsSnap, usersSnap, subsSnap, annSnap] = await Promise.all([
+        getDocs(query(collection(db, "courses"), orderBy("createdAt", "desc"))),
+        getDocs(query(collection(db, "exams"), orderBy("createdAt", "desc"))),
+        getDocs(collection(db, "users")),
+        getDocs(query(collection(db, "submissions"), orderBy("submittedAt", "desc"))),
+        getDocs(query(collection(db, "announcements"), orderBy("createdAt", "desc")))
+      ]);
+
+      const courses = coursesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const exams = examsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const users = usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      allSubmissions = subsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const announcements = annSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+      const teachers = users.filter((u) => u.role === "teacher");
+
+      document.getElementById("stat-courses").textContent = courses.length;
+      document.getElementById("stat-exams").textContent = exams.length;
+      document.getElementById("stat-teachers").textContent = teachers.length;
+      document.getElementById("stat-submissions").textContent = allSubmissions.length;
+
+      // Render Courses
+      document.getElementById("courses-tbody").innerHTML = courses.map((c) => `
+        <tr>
+          <td><strong>${escapeHtml(c.name)}</strong><div style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(c.description || "")}</div></td>
+          <td><span class="badge badge-primary">${escapeHtml(c.year || "2026")}</span></td>
+          <td><button class="btn btn-danger btn-sm del-course-btn" data-id="${c.id}">Xóa</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Chưa có khóa học nào.</td></tr>`;
+
+      document.querySelectorAll(".del-course-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("Xóa khóa học này?")) return;
+          await deleteDoc(doc(db, "courses", b.dataset.id));
+          showToast("Đã xóa khóa học.", "success");
+          loadDashboardData();
+        })
+      );
+
+      // Update Announcement course dropdown
+      document.getElementById("ann-course").innerHTML = courses.map((c) =>
+        `<option value="${c.id}" data-name="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${escapeHtml(c.year || "2026")})</option>`
+      ).join("") || `<option value="">Chưa có khóa học</option>`;
+
+      // Render Announcements
+      document.getElementById("announcements-list").innerHTML = announcements.map((a) => `
+        <div style="padding:0.8rem; border:1px solid var(--border); border-radius:8px; background:var(--bg);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="badge badge-primary">${escapeHtml(a.courseName || "Chung")}</span>
+            <button class="btn btn-outline btn-sm del-ann-btn" data-id="${a.id}" style="color:var(--danger);">Xóa</button>
+          </div>
+          <div style="font-weight:700; margin-top:0.35rem;">${escapeHtml(a.title)}</div>
+          <div style="font-size:0.86rem; color:var(--text-muted); margin-top:0.2rem;">${escapeHtml(a.content)}</div>
+        </div>
+      `).join("") || `<div style="color:var(--text-muted); text-align:center;">Chưa có thông báo nào.</div>`;
+
+      document.querySelectorAll(".del-ann-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          await deleteDoc(doc(db, "announcements", b.dataset.id));
+          loadDashboardData();
+        })
+      );
+
+      // Render Calendar (Admin sees all teachers' colors)
+      renderExamCalendar({
+        containerId: "admin-calendar-box",
+        exams,
+        users,
+        role: "admin",
+        currentUid: currentAdmin.uid
+      });
+
+      // Render Exams
+      const examsTbody = document.getElementById("exams-tbody");
+      examsTbody.innerHTML = exams.map((ex) => `
+        <tr>
+          <td>
+            <strong>${escapeHtml(ex.title)}</strong>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Khóa: ${escapeHtml(ex.courseName || "—")} • ${ex.durationMinutes} phút</div>
+          </td>
+          <td><span class="badge badge-primary">${escapeHtml(ex.examKey)}</span></td>
+          <td>${escapeHtml(ex.createdByName || "—")}</td>
+          <td>${ex.sebEnabled ? '<span class="badge badge-success">SEB Bật</span>' : '<span class="badge badge-warning">Tắt</span>'}</td>
+          <td>
+            <button class="btn btn-outline btn-sm toggle-ans-btn" data-id="${ex.id}" data-ans="${!!ex.showAnswers}">
+              ${ex.showAnswers ? "👁️ Đang hiện" : "🙈 Đang ẩn"}
+            </button>
+          </td>
+          <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm copy-link-btn" data-key="${escapeHtml(ex.examKey)}">Link</button>
+            <button class="btn btn-outline btn-sm toggle-seb-btn" data-id="${ex.id}" data-seb="${ex.sebEnabled}">${ex.sebEnabled ? "Tắt SEB" : "Bật SEB"}</button>
+            <button class="btn btn-outline btn-sm dl-seb-btn" data-title="${escapeHtml(ex.title)}" data-key="${escapeHtml(ex.examKey)}">.seb</button>
+            <button class="btn btn-danger btn-sm del-exam-btn" data-id="${ex.id}">Xóa</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Chưa có bài thi nào.</td></tr>`;
+
+      examsTbody.querySelectorAll(".copy-link-btn").forEach((b) =>
+        b.addEventListener("click", () => copyText(getExamLink(b.dataset.key), "Đã copy link có Key!"))
+      );
+      examsTbody.querySelectorAll(".dl-seb-btn").forEach((b) =>
+        b.addEventListener("click", () => downloadSebConfig(b.dataset.title, b.dataset.key))
+      );
+      examsTbody.querySelectorAll(".toggle-seb-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          await updateDoc(doc(db, "exams", b.dataset.id), { sebEnabled: b.dataset.seb !== "true" });
+          showToast("Đã cập nhật chế độ SEB!", "success");
+          loadDashboardData();
+        })
+      );
+      examsTbody.querySelectorAll(".toggle-ans-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          const newVal = b.dataset.ans !== "true";
+          await updateDoc(doc(db, "exams", b.dataset.id), { showAnswers: newVal });
+          showToast(newVal ? "Đã bật cho phép thí sinh xem đáp án!" : "Đã ẩn đáp án chi tiết!", "success");
+          loadDashboardData();
+        })
+      );
+      examsTbody.querySelectorAll(".del-exam-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          if (!confirm("Xóa bài thi này?")) return;
+          await deleteDoc(doc(db, "exams", b.dataset.id));
+          loadDashboardData();
+        })
+      );
+
+      // Exam filter dropdown in Results tab
+      const filterSel = document.getElementById("filter-exam-select");
+      const currentFilter = filterSel.value;
+      filterSel.innerHTML = `<option value="">-- Tất cả bài kiểm tra --</option>` +
+        exams.map((ex) => `<option value="${ex.id}">${escapeHtml(ex.title)} (${escapeHtml(ex.examKey)})</option>`).join("");
+      filterSel.value = currentFilter;
+      renderSubmissionsTable(currentFilter);
+
+      // Teachers table
+      document.getElementById("teachers-tbody").innerHTML = teachers.map((t) => `
+        <tr>
+          <td><strong>${escapeHtml(t.fullName)}</strong></td>
+          <td>${escapeHtml(t.dob || "—")}</td>
+          <td>${escapeHtml(t.email)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Chưa có giáo viên nào.</td></tr>`;
+
+      // Refresh Exam Creator course list
+      initExamCreator({
+        containerId: "admin-exam-creator",
+        currentUser: currentAdmin,
+        userProfile: adminProfile,
+        onExamPublished: loadDashboardData
+      });
+    }
+
+    document.getElementById("create-course-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await addDoc(collection(db, "courses"), {
+        name: document.getElementById("c-name").value.trim(),
+        year: document.getElementById("c-year").value.trim(),
+        description: document.getElementById("c-desc").value.trim(),
+        createdBy: currentAdmin.uid,
+        createdByName: adminProfile.fullName || currentAdmin.email,
+        createdAt: serverTimestamp()
+      });
+      showToast("Đã tạo khóa học mới!", "success");
+      e.target.reset();
+      loadDashboardData();
+    });
+
+    document.getElementById("announce-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sel = document.getElementById("ann-course");
+      const courseId = sel.value;
+      const courseName = sel.options[sel.selectedIndex]?.dataset.name || "";
+      if (!courseId) {
+        showToast("Vui lòng tạo khóa học trước!", "warning");
+        return;
+      }
+      await addDoc(collection(db, "announcements"), {
+        courseId,
+        courseName,
+        title: document.getElementById("ann-title").value.trim(),
+        content: document.getElementById("ann-content").value.trim(),
+        createdBy: currentAdmin.uid,
+        createdByName: adminProfile.fullName || currentAdmin.email,
+        createdAt: serverTimestamp()
+      });
+      showToast("Đã gửi thông báo đến khóa học!", "success");
+      e.target.reset();
+      loadDashboardData();
+    });
+
+    document.getElementById("create-teacher-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("t-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Đang tạo...";
+      try {
+        await createTeacherAccountByAdmin({
+          fullName: document.getElementById("t-name").value.trim(),
+          dob: document.getElementById("t-dob").value,
+          email: document.getElementById("t-email").value.trim(),
+          password: document.getElementById("t-pass").value,
+          adminUid: currentAdmin.uid
+        });
+        showToast("Đã cấp tài khoản giáo viên!", "success");
+        e.target.reset();
+        loadDashboardData();
+      } catch (err) {
+        showToast("Lỗi tạo tài khoản: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Tạo tài khoản Giáo viên";
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "../login/?redirect=" + encodeURIComponent(window.location.href);
+        return;
+      }
+      const snap = await getDoc(doc(db, "users", user.uid));
+      const profile = snap.exists() ? snap.data() : null;
+      if (!profile || profile.role !== "admin") {
+        document.getElementById("access-denied").classList.remove("hidden");
+        return;
+      }
+      currentAdmin = user;
+      adminProfile = profile;
+      document.getElementById("admin-info-header").textContent = `${profile.fullName || "Admin"} (${user.email})`;
+      document.getElementById("admin-main").style.display = "grid";
+
+      initChatWidget({ currentUser: user, userProfile: profile });
+      loadDashboardData();
+    });
+  </script>
+</body>
+</html>

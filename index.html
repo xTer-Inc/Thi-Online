@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thi Online — Nền tảng thi trực tuyến &amp; Chống gian lận SEB</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+  <style>
+    .hero {
+      background: linear-gradient(135deg, #eff6ff 0%, #ffffff 55%, #f0f9ff 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 4.5rem 1.5rem;
+    }
+    .hero-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    .hero-title {
+      font-size: 2.65rem;
+      font-weight: 800;
+      line-height: 1.18;
+      color: var(--secondary);
+      letter-spacing: -0.03em;
+      margin-bottom: 1.15rem;
+    }
+    .hero-title span {
+      color: var(--primary);
+    }
+    .hero-desc {
+      font-size: 1.08rem;
+      color: var(--text-muted);
+      margin-bottom: 1.8rem;
+      max-width: 560px;
+    }
+    .key-box {
+      display: flex;
+      gap: 0.6rem;
+      background: var(--surface);
+      padding: 0.5rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      max-width: 460px;
+      margin-bottom: 1.5rem;
+    }
+    .key-box input {
+      border: none;
+      outline: none;
+      flex: 1;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.98rem;
+      font-family: inherit;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      box-shadow: var(--shadow-lg);
+    }
+    .feature-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      margin-bottom: 1rem;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .section {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 4rem 1.5rem;
+    }
+    .section-header {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 2.75rem;
+    }
+    .section-header h2 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--secondary);
+      margin-bottom: 0.6rem;
+    }
+    .section-header p {
+      color: var(--text-muted);
+    }
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.85rem;
+    }
+    .seb-banner {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: white;
+      border-radius: 16px;
+      padding: 2.5rem;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 2rem;
+      align-items: center;
+    }
+    .seb-list {
+      list-style: none;
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+    .seb-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      font-size: 0.95rem;
+      color: #e2e8f0;
+    }
+    @media (max-width: 900px) {
+      .hero-inner, .seb-banner {
+        grid-template-columns: 1fr;
+      }
+      .hero-title {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="./index.html" class="brand">
+        <span class="brand-icon">✓</span>
+        <span>Thi Online</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#tong-quan">Tổng quan</a>
+        <a href="#van-hanh">Cách vận hành</a>
+        <a href="#chong-gian-lan">Cơ chế SEB</a>
+        <a href="./student/">Học sinh</a>
+        <a href="./teacher/">Giáo viên</a>
+        <a href="./admin/">Admin</a>
+      </nav>
+      <div class="nav-actions" id="nav-auth-actions">
+        <a href="./login/" class="btn btn-outline btn-sm">Đăng nhập</a>
+        <a href="./login/?tab=register" class="btn btn-primary btn-sm">Đăng ký Học sinh</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="badge badge-primary" style="margin-bottom: 1rem;">🛡️ Nền tảng thi trực tuyến thế hệ mới</span>
+        <h1 class="hero-title">Tạo đề thi trong 1 phút, <span>giám sát thi an toàn</span> với cơ chế SEB</h1>
+        <p class="hero-desc">
+          Hệ thống <strong>Thi Online</strong> giúp giáo viên tự động chuyển đổi file đề Word (<code>.docx</code>) thành bài thi trắc nghiệm chỉ trong vài giây không cần AI, tích hợp chế độ khóa trình duyệt <strong>Safe Exam Browser (SEB)</strong> chống gian lận toàn diện.
+        </p>
+
+        <form class="key-box" id="quick-key-form">
+          <input type="text" id="quick-exam-key" placeholder="Nhập mã Key bài thi (VD: AB12CD34)" required />
+          <button type="submit" class="btn btn-primary">Vào thi ngay</button>
+        </form>
+
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <a href="./login/?tab=register" class="btn btn-primary">Tạo tài khoản Học sinh</a>
+          <a href="./login/" class="btn btn-outline">Đăng nhập Giáo viên / Admin</a>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem;">
+          <strong style="font-size:1.05rem;">Mô hình phân quyền chặt chẽ</strong>
+          <span class="badge badge-success">Hoạt động 24/7</span>
+        </div>
+        <div style="display:grid; gap:1rem;">
+          <div style="padding:0.9rem; background:var(--bg); border-radius:10px; border:1px solid var(--border);">
+            <div style="font-weight:700; color:var(--primary); margin-bottom:0.2rem;">👨‍🎓 Học sinh — Tự đăng ký</div>
+            <div style="font-size:0.88rem; color:var(--text-muted);">Đăng ký tài khoản miễn phí bằng Email, nhập mã Key hoặc mở link bài thi để làm bài và xem điểm ngay.</div>
+          </div>
+          <div style="padding:0.9rem; background:var(--bg); border-radius:10px; border:1px solid var(--border);">
+            <div style="font-weight:700; color:var(--success); margin-bottom:0.2rem;">👩‍🏫 Giáo viên — Ủy quyền bởi Admin</div>
+            <div style="font-size:0.88rem; color:var(--text-muted);">Liên hệ Admin để được cấp tài khoản. Upload file <code>.docx</code> tự động tạo đề, tùy quyền bật/tắt SEB cho từng bài thi.</div>
+          </div>
+          <div style="padding:0.9rem; background:var(--bg); border-radius:10px; border:1px solid var(--border);">
+            <div style="font-weight:700; color:var(--warning); margin-bottom:0.2rem;">🔑 Admin — Quản trị hệ thống</div>
+            <div style="font-size:0.88rem; color:var(--text-muted);">Cấp tài khoản giáo viên (Họ tên, Ngày sinh, Email, Mật khẩu mặc định), tạo bài thi riêng và phát hành link kèm Key.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="tong-quan">
+    <div class="section-header">
+      <h2>Tính năng nổi bật của Thi Online</h2>
+      <p>Thiết kế tối giản, tốc độ cao, chạy hoàn toàn trên nền tảng tĩnh kết hợp Google Firebase bảo mật.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="feature-icon">📄</div>
+        <h3 style="margin-bottom:0.5rem;">Quét file Word (.docx) tự động</h3>
+        <p style="color:var(--text-muted); font-size:0.93rem;">
+          Giáo viên chỉ cần tải lên file <code>.docx</code> có sẵn câu hỏi và đáp án. Hệ thống tự động bóc tách từng câu A, B, C, D và nhận diện đáp án đúng mà không cần API AI.
+        </p>
+      </div>
+      <div class="card">
+        <div class="feature-icon">🛡️</div>
+        <h3 style="margin-bottom:0.5rem;">Chống gian lận chuẩn SEB</h3>
+        <p style="color:var(--text-muted); font-size:0.93rem;">
+          Hỗ trợ xuất file cấu hình <code>.seb</code> cho Safe Exam Browser và cơ chế khóa toàn màn hình trên web: chặn copy/paste, chặn chuyển tab, tự nộp bài nếu vi phạm.
+        </p>
+      </div>
+      <div class="card">
+        <div class="feature-icon">🔗</div>
+        <h3 style="margin-bottom:0.5rem;">Chia sẻ qua Link &amp; Key</h3>
+        <p style="color:var(--text-muted); font-size:0.93rem;">
+          Mỗi bài thi được cấp một mã Key duy nhất và đường dẫn riêng. Học sinh chỉ cần bấm link hoặc nhập Key để vào phòng thi ngay lập tức.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="van-hanh" style="padding-top:1rem;">
+    <div class="section-header">
+      <h2>Quy trình vận hành hệ thống</h2>
+      <p>4 bước đơn giản để tổ chức một kỳ thi trực tuyến nghiêm túc và công bằng.</p>
+    </div>
+    <div class="grid-4">
+      <div class="card">
+        <div class="step-num">1</div>
+        <h4 style="margin-bottom:0.4rem;">Cấp tài khoản</h4>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Học sinh tự đăng ký. Giáo viên liên hệ Admin để được tạo tài khoản và đổi mật khẩu lần đầu.</p>
+      </div>
+      <div class="card">
+        <div class="step-num">2</div>
+        <h4 style="margin-bottom:0.4rem;">Upload đề .docx</h4>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Giáo viên/Admin tải file đề Word lên, hệ thống tự quét câu hỏi, đáp án và cho phép kiểm tra lại.</p>
+      </div>
+      <div class="card">
+        <div class="step-num">3</div>
+        <h4 style="margin-bottom:0.4rem;">Bật SEB &amp; Phát Key</h4>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Chọn thời gian làm bài, bật chế độ chống gian lận SEB (tùy chọn) và gửi link chứa Key cho học sinh.</p>
+      </div>
+      <div class="card">
+        <div class="step-num">4</div>
+        <h4 style="margin-bottom:0.4rem;">Chấm điểm &amp; Thống kê</h4>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Hệ thống tự chấm điểm ngay khi nộp bài và ghi nhận lịch sử vi phạm chuyển tab / thoát toàn màn hình.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="chong-gian-lan" style="padding-top:1rem;">
+    <div class="seb-banner">
+      <div>
+        <span class="badge" style="background:rgba(56,189,248,0.2); color:#7dd3fc; margin-bottom:0.85rem;">🔒 Tối ưu chống gian lận</span>
+        <h2 style="font-size:1.85rem; font-weight:800; margin-bottom:0.75rem;">Cơ chế giám sát thi SEB hoạt động như thế nào?</h2>
+        <p style="color:#cbd5e1; font-size:0.96rem;">
+          Khi giáo viên hoặc admin kích hoạt chế độ SEB cho bài thi, học sinh sẽ được bảo vệ trong môi trường thi cách ly nghiêm ngặt:
+        </p>
+        <ul class="seb-list">
+          <li><span>✅</span><span><strong>1. Download SEB:</strong> Thí sinh tải và cài đặt sẵn ứng dụng Safe Exam Browser chính thức trên máy tính.</span></li>
+          <li><span>✅</span><span><strong>2. Download Config (.seb):</strong> Khi có bài thi, thí sinh tải file cấu hình <code>.seb</code> riêng của bài thi đó.</span></li>
+          <li><span>✅</span><span><strong>3. Launch SEB &amp; Cách ly hoàn toàn:</strong> Mở file <code>.seb</code> hoặc bấm Launch SEB để chạy bài thi trong màn hình khóa cứng: không thể thoát màn hình, không Alt+Tab, không phím tắt F1–F12, không Copy/Paste.</span></li>
+        </ul>
+        <div style="margin-top:1.35rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <a href="https://safeexambrowser.org/download_en.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary">⬇️ Download Safe Exam Browser (SEB)</a>
+          <a href="./student/" class="btn btn-outline" style="color:white; border-color:rgba(255,255,255,0.35); background:rgba(255,255,255,0.08);">Vào cổng Học sinh</a>
+        </div>
+      </div>
+      <div class="card" style="color:var(--text);">
+        <h4 style="margin-bottom:0.75rem; color:var(--secondary);">Liên hệ Admin cấp tài khoản Giáo viên</h4>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">
+          Để đảm bảo chỉ giáo viên được ủy quyền mới có thể tạo đề thi, hệ thống không mở đăng ký công khai cho giáo viên.
+        </p>
+        <div style="background:var(--bg); padding:0.9rem; border-radius:8px; font-size:0.88rem; margin-bottom:1rem;">
+          <div><strong>Thông tin cần cung cấp cho Admin:</strong></div>
+          <div>• Họ và tên đầy đủ</div>
+          <div>• Ngày tháng năm sinh</div>
+          <div>• Địa chỉ Email (làm tên đăng nhập)</div>
+        </div>
+        <a href="./login/" class="btn btn-primary" style="width:100%;">Đăng nhập vào hệ thống</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div><strong>© 2026 Thi Online</strong> — Hệ thống thi trực tuyến &amp; chống gian lận SEB chuyên nghiệp.</div>
+      <div style="display:flex; gap:1.25rem;">
+        <a href="./login/">Đăng nhập</a>
+        <a href="./student/">Học sinh</a>
+        <a href="./teacher/">Giáo viên</a>
+        <a href="./admin/">Admin</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { auth, db, onAuthStateChanged, doc, getDoc, signOut } from "./assets/js/firebase-config.js";
+
+    document.getElementById("quick-key-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const key = document.getElementById("quick-exam-key").value.trim().toUpperCase();
+      if (key) {
+        window.location.href = `./exam/?key=${encodeURIComponent(key)}`;
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      const box = document.getElementById("nav-auth-actions");
+      if (!user) return;
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        const role = snap.exists() ? snap.data().role : "student";
+        const dashboardPath = role === "admin" ? "./admin/" : role === "teacher" ? "./teacher/" : "./student/";
+        const roleLabel = role === "admin" ? "Trang Admin" : role === "teacher" ? "Trang Giáo viên" : "Trang Học sinh";
+        box.innerHTML = `
+          <a href="${dashboardPath}" class="btn btn-primary btn-sm">${roleLabel}</a>
+          <button id="home-logout-btn" class="btn btn-outline btn-sm">Đăng xuất</button>
+        `;
+        document.getElementById("home-logout-btn").addEventListener("click", async () => {
+          await signOut(auth);
+          window.location.reload();
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
